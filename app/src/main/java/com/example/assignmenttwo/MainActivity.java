@@ -13,4 +13,8 @@ public class MainActivity extends AppCompatActivity {
         ScreenInsets.apply(this, R.layout.activity_main, R.id.main);
     }
 
+    public void onClickPlay(View view) {
+        startActivity(new Intent(this, GameActivity.class));
+    }
+
 }
