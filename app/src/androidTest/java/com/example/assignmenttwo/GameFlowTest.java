@@ -3,6 +3,7 @@ package com.example.assignmenttwo;
 import android.content.Context;
 import android.content.Intent;
 import android.widget.TextView;
+import android.widget.ImageView;
 
 import androidx.test.core.app.ActivityScenario;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
@@ -19,6 +20,7 @@ import static androidx.test.espresso.matcher.ViewMatchers.withText;
 import static androidx.test.espresso.matcher.ViewMatchers.isDisplayed;
 import static androidx.test.espresso.assertion.ViewAssertions.matches;
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNotNull;
 
 @RunWith(AndroidJUnit4.class)
 public class GameFlowTest {
@@ -45,6 +47,43 @@ public class GameFlowTest {
             scenario.onActivity(activity -> {
                 TextView score = activity.findViewById(R.id.tv_playerscore);
                 assertEquals("Score: 12", score.getText().toString());
+            });
+        }
+    }
+
+    @Test
+    public void oneHitScoresOnceAndSurvivesRecreation() {
+        try (ActivityScenario<GameActivity> scenario = ActivityScenario.launch(GameActivity.class)) {
+            InstrumentationRegistry.getInstrumentation().waitForIdleSync();
+            scenario.onActivity(activity -> {
+                int[] holes = {
+                        R.id.iv_without_mole_01, R.id.iv_without_mole_02, R.id.iv_without_mole_03,
+                        R.id.iv_without_mole_04, R.id.iv_without_mole_05, R.id.iv_without_mole_06,
+                        R.id.iv_without_mole_07, R.id.iv_without_mole_08, R.id.iv_without_mole_09
+                };
+                ImageView active = null;
+                int visible = 0;
+                for (int id : holes) {
+                    ImageView hole = activity.findViewById(id);
+                    if (activity.getString(R.string.hole_active).equals(hole.getContentDescription())) {
+                        active = hole;
+                        visible++;
+                    } else {
+                        hole.performClick();
+                    }
+                }
+                TextView score = activity.findViewById(R.id.tv_score_text);
+                assertEquals(activity.getString(R.string.score_format, 0), score.getText().toString());
+                assertEquals(1, visible);
+                assertNotNull(active);
+                active.performClick();
+                active.performClick();
+                assertEquals(activity.getString(R.string.score_format, 1), score.getText().toString());
+            });
+            scenario.recreate();
+            scenario.onActivity(activity -> {
+                TextView score = activity.findViewById(R.id.tv_score_text);
+                assertEquals(activity.getString(R.string.score_format, 1), score.getText().toString());
             });
         }
     }

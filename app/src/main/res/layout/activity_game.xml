@@ -26,21 +26,21 @@
             <TextView
                 android:id="@+id/tv_timer_text"
                 android:layout_width="0dp"
-                android:layout_height="wrap_content"
+                android:layout_height="match_parent"
                 android:layout_weight="1"
                 android:gravity="center"
                 android:text="@string/time_initial"
                 android:textColor="@color/black"
-                android:textSize="18sp" />
+                android:textAppearance="@style/TextAppearance.Material3.TitleMedium" />
             <TextView
                 android:id="@+id/tv_score_text"
                 android:layout_width="0dp"
-                android:layout_height="wrap_content"
+                android:layout_height="match_parent"
                 android:layout_weight="1"
                 android:gravity="center"
                 android:text="@string/score_initial"
                 android:textColor="@color/black"
-                android:textSize="18sp" />
+                android:textAppearance="@style/TextAppearance.Material3.TitleMedium" />
         </LinearLayout>
     </LinearLayout>
 

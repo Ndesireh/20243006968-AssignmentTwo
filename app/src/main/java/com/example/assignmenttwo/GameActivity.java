@@ -4,12 +4,14 @@ import android.os.Bundle;
 import android.widget.ImageView;
 import android.widget.TextView;
 
+import androidx.activity.OnBackPressedCallback;
 import androidx.appcompat.app.AppCompatActivity;
 
 import java.util.ArrayList;
 
 public class GameActivity extends AppCompatActivity {
     private GameLogic gameLogic;
+    private boolean newRound;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -28,24 +30,50 @@ public class GameActivity extends AppCompatActivity {
         TextView scoreText = findViewById(R.id.tv_score_text);
         TextView timerText = findViewById(R.id.tv_timer_text);
         gameLogic = new GameLogic(this, moleViews, scoreText, timerText);
-        gameLogic.startGame();
+        newRound = savedInstanceState == null;
+        if (!newRound) {
+            gameLogic.restoreState(savedInstanceState);
+        }
+
+        getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
+            @Override
+            public void handleOnBackPressed() {
+                // Cancel the timer before the exit animation begins.
+                gameLogic.stopGame();
+                finish();
+            }
+        });
     }
 
     @Override
-    protected void onStop() {
-        super.onStop();
-        // Leaving the game abandons this round and cancels scheduled callbacks.
-        if (gameLogic != null && gameLogic.isRunning()) {
-            gameLogic.stopGame();
-            finish();
+    protected void onResume() {
+        super.onResume();
+        if (isFinishing()) {
+            return;
         }
+        if (newRound) {
+            newRound = false;
+            gameLogic.startGame();
+        } else {
+            gameLogic.resumeGame();
+        }
+    }
+
+    @Override
+    protected void onPause() {
+        gameLogic.pauseGame();
+        super.onPause();
+    }
+
+    @Override
+    protected void onSaveInstanceState(Bundle outState) {
+        gameLogic.saveState(outState);
+        super.onSaveInstanceState(outState);
     }
 
     @Override
     protected void onDestroy() {
-        if (gameLogic != null) {
-            gameLogic.stopGame();
-        }
+        gameLogic.stopGame();
         super.onDestroy();
     }
 }

@@ -13,7 +13,7 @@ Open the project in Android Studio, sync Gradle, and run the app on an Android d
 3. After 30 seconds, enter your name and choose one of the six avatar colours.
 4. Submit your score. The leaderboard keeps the five highest scores.
 
-A mole appears at one-second intervals. Tapping an empty hole or tapping the same mole again does not award points. Leaving a round early cancels it. Saved top scores use local SharedPreferences.
+A mole appears at one-second intervals. Tapping an empty hole or tapping the same mole again does not award points. Back cancels a round and returns to the menu. Switching apps pauses the round. Returning resumes the score, mole and remaining time. Saved top scores use local SharedPreferences.
 
 ## Structure
 

@@ -3,6 +3,7 @@ package com.example.assignmenttwo;
 import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
+import android.os.Bundle;
 import android.os.CountDownTimer;
 import android.os.Handler;
 import android.os.Looper;
@@ -29,6 +30,10 @@ public class GameLogic {
     private final TextView timerTextView;
     private boolean isGameRunning;
     private long deadline;
+    private long remainingMillis = GAME_DURATION;
+    private long nextMoleAt;
+    private long delayUntilMole;
+    private boolean hasEnded;
     private final Context context;
 
     public GameLogic(Context context, ArrayList<ImageView> moleViews,
@@ -50,13 +55,59 @@ public class GameLogic {
     public void startGame() {
         stopGame();
         currentScore = 0;
-        timeRemaining = (int) (GAME_DURATION / 1000);
+        remainingMillis = GAME_DURATION;
+        delayUntilMole = 0;
+        hasEnded = false;
+        resumeGame();
+    }
+
+    void resumeGame() {
+        if (isGameRunning || hasEnded) {
+            return;
+        }
         isGameRunning = true;
-        deadline = SystemClock.elapsedRealtime() + GAME_DURATION;
+        deadline = SystemClock.elapsedRealtime() + remainingMillis;
         updateScoreText();
+        if (remainingMillis == 0) {
+            finishGame();
+            return;
+        }
+        timeRemaining = (int) ((remainingMillis + 999L) / 1000L);
         updateTimerText();
         startTimer();
-        startMoleLoop();
+        if (isGameRunning) {
+            startMoleLoop();
+        }
+    }
+
+    void pauseGame() {
+        if (isGameRunning) {
+            remainingMillis = millisLeft();
+            delayUntilMole = Math.max(0L, nextMoleAt - SystemClock.elapsedRealtime());
+            cancelCallbacks();
+        }
+    }
+
+    private long millisLeft() {
+        return Math.max(0L, deadline - SystemClock.elapsedRealtime());
+    }
+
+    void saveState(Bundle state) {
+        state.putInt("score", currentScore);
+        state.putLong("remaining", isGameRunning ? millisLeft() : remainingMillis);
+        state.putInt("mole", currentMoleIndex);
+        state.putLong("nextMole", isGameRunning
+                ? Math.max(0L, nextMoleAt - SystemClock.elapsedRealtime()) : delayUntilMole);
+    }
+
+    void restoreState(Bundle state) {
+        currentScore = state.getInt("score");
+        remainingMillis = state.getLong("remaining", GAME_DURATION);
+        delayUntilMole = state.getLong("nextMole", 0L);
+        int index = state.getInt("mole", -1);
+        if (index >= 0 && index < moles.size()) {
+            showMole(index);
+        }
     }
 
     public void startTimer() {
@@ -66,8 +117,7 @@ public class GameLogic {
         if (gameTimer != null) {
             gameTimer.cancel();
         }
-        long remaining = Math.max(0L, deadline - SystemClock.elapsedRealtime());
-        gameTimer = new CountDownTimer(remaining, 1000L) {
+        gameTimer = new CountDownTimer(millisLeft(), 1000L) {
             @Override
             public void onTick(long millisUntilFinished) {
                 timeRemaining = (int) ((millisUntilFinished + 999L) / 1000L);
@@ -76,24 +126,30 @@ public class GameLogic {
 
             @Override
             public void onFinish() {
-                finishGame();
+                if (gameTimer == this) {
+                    finishGame();
+                }
             }
-        }.start();
+        };
+        gameTimer.start();
     }
 
     private void startMoleLoop() {
         moleRunnable = new Runnable() {
             @Override
             public void run() {
-                if (!isGameRunning || SystemClock.elapsedRealtime() >= deadline) {
+                if (!isGameRunning || moleRunnable != this || millisLeft() == 0) {
                     return;
                 }
                 hideMole();
                 showMole(random.nextInt(moles.size()));
+                nextMoleAt = SystemClock.elapsedRealtime() + MOLE_DISPLAY_TIME;
                 moleHandler.postDelayed(this, MOLE_DISPLAY_TIME);
             }
         };
-        moleHandler.post(moleRunnable);
+        // Keep the remaining display time, even if this mole has already been hit.
+        nextMoleAt = SystemClock.elapsedRealtime() + delayUntilMole;
+        moleHandler.postDelayed(moleRunnable, delayUntilMole);
     }
 
     private void stopMoleLoop() {
@@ -141,6 +197,12 @@ public class GameLogic {
         updateTimerText();
         stopGame();
 
+        if (context instanceof Activity) {
+            Activity activity = (Activity) context;
+            if (activity.isFinishing() || activity.isDestroyed()) {
+                return;
+            }
+        }
         Intent intent = new Intent(context, PlayerActivity.class);
         intent.putExtra(PlayerActivity.EXTRA_SCORE, currentScore);
         context.startActivity(intent);
@@ -155,12 +217,17 @@ public class GameLogic {
     }
 
     public void stopGame() {
+        hasEnded = true;
+        cancelCallbacks();
+        hideMole();
+    }
+
+    private void cancelCallbacks() {
         isGameRunning = false;
         stopMoleLoop();
         if (gameTimer != null) {
             gameTimer.cancel();
             gameTimer = null;
         }
-        hideMole();
     }
 }

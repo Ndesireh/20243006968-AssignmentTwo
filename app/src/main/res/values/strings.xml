@@ -6,7 +6,7 @@
     <string name="banner_description">Whack-a-Mole</string>
     <string name="time_format">Time: %1$d</string>
     <string name="score_format">Score: %1$d</string>
-    <string name="time_initial">Time: 30</string>
+    <string name="time_initial">Timer: 0</string>
     <string name="score_initial">Score: 0</string>
     <string name="hole_empty">Empty mole hole</string>
     <string name="hole_active">Mole! Tap to score a point.</string>
